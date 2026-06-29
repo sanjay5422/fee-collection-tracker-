@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Class Fee Collection Tracker</title>
+<style>
+  /* ===== CSS RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f1117;
+    --surface:   #1a1d27;
+    --surface2:  #22263a;
+    --border:    #2e3350;
+    --accent:    #6c63ff;
+    --accent2:   #a78bfa;
+    --green:     #22c55e;
+    --green-bg:  #052e16;
+    --green-row: #0d2b1a;
+    --red:       #ef4444;
+    --red-bg:    #2d0a0a;
+    --red-row:   #2a0d0d;
+    --yellow:    #f59e0b;
+    --text:      #e2e8f0;
+    --muted:     #94a3b8;
+    --radius:    10px;
+    --shadow:    0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(135deg, #1a1d27 0%, #16192a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.5);
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .header-title { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+  .header-sub { font-size: 12px; color: var(--muted); }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    padding: 8px 14px; border: none; border-radius: 8px;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.18s; white-space: nowrap;
+  }
+  .btn-primary   { background: var(--accent); color: #fff; }
+  .btn-primary:hover  { background: #7c73ff; transform: translateY(-1px); }
+  .btn-success   { background: var(--green); color: #fff; }
+  .btn-success:hover  { background: #16a34a; transform: translateY(-1px); }
+  .btn-danger    { background: var(--red); color: #fff; }
+  .btn-danger:hover   { background: #dc2626; transform: translateY(-1px); }
+  .btn-outline   { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover  { background: var(--surface2); transform: translateY(-1px); }
+  .btn-ghost     { background: transparent; color: var(--muted); padding: 6px 10px; }
+  .btn-ghost:hover    { color: var(--text); background: var(--surface2); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-icon { padding: 6px 8px; }
+
+  /* ===== MAIN LAYOUT ===== */
+  .page { max-width: 1280px; margin: 0 auto; padding: 24px 16px; }
+
+  /* ===== COLLECTION INFO CARD ===== */
+  .info-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .info-card-title {
+    font-size: 13px; color: var(--accent2);
+    font-weight: 700; letter-spacing: 0.5px;
+    text-transform: uppercase; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .info-field { display: flex; flex-direction: column; gap: 5px; }
+  .info-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+  .info-input {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 9px 12px;
+    font-size: 14px; font-family: inherit; transition: border-color 0.2s;
+    width: 100%;
+  }
+  .info-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(108,99,255,0.15); }
+
+  /* ===== DASHBOARD CARDS ===== */
+  .dashboard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 18px 16px;
+    box-shadow: var(--shadow);
+    position: relative; overflow: hidden;
+    transition: transform 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); }
+  .stat-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 3px; border-radius: 14px 14px 0 0;
+  }
+  .stat-card.total::before   { background: var(--accent); }
+  .stat-card.paid::before    { background: var(--green); }
+  .stat-card.pending::before { background: var(--red); }
+  .stat-card.collected::before { background: #38bdf8; }
+  .stat-card.expected::before  { background: var(--yellow); }
+  .stat-card.remaining::before { background: var(--accent2); }
+  .stat-icon { font-size: 22px; margin-bottom: 8px; }
+  .stat-value { font-size: 26px; font-weight: 800; letter-spacing: -1px; line-height: 1; margin-bottom: 4px; }
+  .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+  .stat-card.paid .stat-value    { color: var(--green); }
+  .stat-card.pending .stat-value { color: var(--red); }
+  .stat-card.collected .stat-value { color: #38bdf8; }
+  .stat-card.expected .stat-value  { color: var(--yellow); }
+  .stat-card.remaining .stat-value { color: var(--accent2); }
+
+  /* ===== CONTROLS BAR ===== */
+  .controls {
+    display: flex; align-items: center; gap: 10px;
+    flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .search-wrap {
+    position: relative; flex: 1; min-width: 180px;
+  }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 15px; pointer-events: none; }
+  .search-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 9px 12px 9px 36px;
+    font-size: 14px; font-family: inherit; transition: border-color 0.2s;
+  }
+  .search-input:focus { outline: none; border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .filter-tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 4px; }
+  .filter-tab {
+    padding: 6px 14px; border-radius: 6px; border: none;
+    background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: all 0.18s; white-space: nowrap;
+  }
+  .filter-tab.active { background: var(--accent); color: #fff; }
+  .filter-tab:hover:not(.active) { background: var(--surface2); color: var(--text); }
+
+  /* ===== TABLE ===== */
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .table-header {
+    padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .table-title { font-size: 15px; font-weight: 700; }
+  .table-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  thead th {
+    background: var(--surface2);
+    padding: 12px 14px;
+    text-align: left; font-weight: 700;
+    color: var(--muted); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.4px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap; user-select: none;
+  }
+  thead th.sortable { cursor: pointer; }
+  thead th.sortable:hover { color: var(--text); }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody tr.row-paid   { background: var(--green-row); }
+  tbody tr.row-paid:hover { background: #0f3320; }
+  tbody tr.row-pending { background: var(--red-row); }
+  tbody tr.row-pending:hover { background: #331111; }
+  tbody td { padding: 10px 14px; vertical-align: middle; }
+  .sno { color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; }
+  .reg-num { font-size: 11px; color: var(--muted); font-family: monospace; }
+
+  /* Checkbox toggle */
+  .toggle-wrap { display: flex; align-items: center; justify-content: center; }
+  .toggle { width: 40px; height: 22px; background: var(--surface2); border-radius: 20px; border: 1px solid var(--border); position: relative; cursor: pointer; transition: all 0.22s; flex-shrink: 0; appearance: none; }
+  .toggle:checked { background: var(--green); border-color: var(--green); }
+  .toggle::after { content:''; position: absolute; left: 3px; top: 2px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: left 0.22s; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  .toggle:checked::after { left: 20px; }
+
+  /* Cell inputs */
+  .cell-input {
+    background: var(--surface2); border: 1px solid transparent;
+    color: var(--text); border-radius: 7px; padding: 6px 9px;
+    font-size: 13px; font-family: inherit; width: 100%;
+    transition: border-color 0.2s;
+  }
+  .cell-input:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+  .cell-input.amount { width: 110px; }
+  .cell-input.date   { width: 138px; }
+  .cell-input.notes  { width: 160px; }
+  .cell-input.name   { min-width: 180px; }
+
+  /* Status badge */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap;
+  }
+  .badge-paid    { background: rgba(34,197,94,0.18); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .badge-pending { background: rgba(239,68,68,0.18); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+
+  .row-actions { display: flex; align-items: center; gap: 4px; }
+
+  /* ===== FOOTER BAR (add student) ===== */
+  .add-bar {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  .add-name-input {
+    flex: 1; min-width: 160px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 9px 12px;
+    font-size: 14px; font-family: inherit;
+  }
+  .add-name-input:focus { outline: none; border-color: var(--accent); }
+  .add-reg-input {
+    width: 165px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 9px 12px;
+    font-size: 13px; font-family: monospace;
+  }
+  .add-reg-input:focus { outline: none; border-color: var(--accent); }
+
+  /* ===== EMPTY STATE ===== */
+  .empty {
+    text-align: center; padding: 50px 20px; color: var(--muted);
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.5; }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6); z-index: 200;
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px; max-width: 480px; width: 100%;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+    animation: popIn 0.2s ease;
+  }
+  @keyframes popIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 18px; }
+  .modal-body { margin-bottom: 20px; color: var(--muted); line-height: 1.6; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ===== TOAST ===== */
+  #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px; font-size: 13px;
+    box-shadow: var(--shadow); display: flex; align-items: center; gap: 8px;
+    animation: slideUp 0.25s ease; max-width: 300px;
+  }
+  .toast.success { border-color: var(--green); }
+  .toast.error   { border-color: var(--red); }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideOut { to { opacity: 0; transform: translateX(100%); } }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress-wrap { margin-bottom: 20px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .progress-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; height: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); border-radius: 20px; transition: width 0.5s ease; }
+
+  /* ===== SECTION DIVIDER ===== */
+  .section-label {
+    font-size: 11px; color: var(--muted); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    display: flex; align-items: center; gap: 10px;
+    margin: 20px 0 14px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ===== BULK ACTIONS ===== */
+  .bulk-bar {
+    display: none; padding: 12px 20px;
+    background: rgba(108,99,255,0.12); border-bottom: 1px solid rgba(108,99,255,0.3);
+    align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  .bulk-bar.visible { display: flex; }
+  .bulk-info { font-size: 13px; color: var(--accent2); font-weight: 600; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 640px) {
+    .dashboard { grid-template-columns: repeat(2, 1fr); }
+    .filter-tabs .filter-tab { padding: 6px 10px; font-size: 12px; }
+    .cell-input.notes { width: 120px; }
+    .header-title { font-size: 15px; }
+  }
+
+  /* ===== PRINT STYLES ===== */
+  @media print {
+    body { background: white; color: #000; font-size: 12px; }
+    header, .controls, .add-bar, .table-actions, .row-actions,
+    .table-header .btn, .info-card, .btn, .bulk-bar, #toast-container { display: none !important; }
+    .dashboard { grid-template-columns: repeat(3,1fr); gap: 10px; }
+    .stat-card { border: 1px solid #ddd; box-shadow: none; background: #f9f9f9; }
+    .stat-card::before { display: none; }
+    .stat-value, .stat-label { color: #000 !important; }
+    .table-card { border: 1px solid #ddd; box-shadow: none; }
+    thead th { background: #eee; color: #555; }
+    tbody tr.row-paid    { background: #e6ffe6 !important; }
+    tbody tr.row-pending { background: #fff0f0 !important; }
+    .page { padding: 0; max-width: 100%; }
+    .progress-bar { border: 1px solid #ccc; }
+    .progress-fill { background: #6c63ff; }
+    table { font-size: 11px; }
+    .cell-input, .toggle { border: 1px solid #ccc; background: #fff; }
+    .cell-input { color: #000; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="header-left">
+    <div class="logo-icon">💰</div>
+    <div>
+      <div class="header-title">Fee Collection Tracker</div>
+      <div class="header-sub" id="headerSub">KIT — B.E. CSE 2024–25</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print</button>
+    <button class="btn btn-primary btn-sm" onclick="saveData()">💾 Save</button>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- ===== COLLECTION INFO ===== -->
+  <div class="info-card">
+    <div class="info-card-title">📋 Collection Details</div>
+    <div class="info-grid">
+      <div class="info-field">
+        <label class="info-label">Collection Title</label>
+        <input class="info-input" id="collTitle" type="text" placeholder="e.g. Marksheet Fee" value="Fee Collection" oninput="onInfoChange()" />
+      </div>
+      <div class="info-field">
+        <label class="info-label">Description / Reason</label>
+        <input class="info-input" id="collDesc" type="text" placeholder="Reason for collection" oninput="onInfoChange()" />
+      </div>
+      <div class="info-field">
+        <label class="info-label">Amount per Student (₹)</label>
+        <input class="info-input" id="collAmt" type="number" placeholder="e.g. 500" value="" oninput="updateDashboard()" />
+      </div>
+      <div class="info-field">
+        <label class="info-label">Collection Date</label>
+        <input class="info-input" id="collDate" type="date" oninput="onInfoChange()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DASHBOARD ===== -->
+  <div class="dashboard">
+    <div class="stat-card total">
+      <div class="stat-icon">👥</div>
+      <div class="stat-value" id="statTotal">0</div>
+      <div class="stat-label">Total Students</div>
+    </div>
+    <div class="stat-card paid">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value" id="statPaid">0</div>
+      <div class="stat-label">Paid</div>
+    </div>
+    <div class="stat-card pending">
+      <div class="stat-icon">⏳</div>
+      <div class="stat-value" id="statPending">0</div>
+      <div class="stat-label">Pending</div>
+    </div>
+    <div class="stat-card collected">
+      <div class="stat-icon">💵</div>
+      <div class="stat-value" id="statCollected">₹0</div>
+      <div class="stat-label">Collected</div>
+    </div>
+    <div class="stat-card expected">
+      <div class="stat-icon">🎯</div>
+      <div class="stat-value" id="statExpected">₹0</div>
+      <div class="stat-label">Expected</div>
+    </div>
+    <div class="stat-card remaining">
+      <div class="stat-icon">📉</div>
+      <div class="stat-value" id="statRemaining">₹0</div>
+      <div class="stat-label">Remaining</div>
+    </div>
+  </div>
+
+  <!-- ===== PROGRESS ===== -->
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>Collection Progress</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- ===== CONTROLS ===== -->
+  <div class="controls">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="searchInput" type="text" placeholder="Search student name or register number…" oninput="renderTable()" />
+    </div>
+    <div class="filter-tabs">
+      <button class="filter-tab active" data-filter="all"    onclick="setFilter('all',this)">All</button>
+      <button class="filter-tab"         data-filter="paid"   onclick="setFilter('paid',this)">✅ Paid</button>
+      <button class="filter-tab"         data-filter="pending" onclick="setFilter('pending',this)">⏳ Pending</button>
+    </div>
+  </div>
+
+  <!-- ===== STUDENT TABLE ===== -->
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-title" id="tableTitle">Students</div>
+      <div class="table-actions">
+        <button class="btn btn-success btn-sm" onclick="markAllPaid()">✅ Mark All Paid</button>
+        <button class="btn btn-outline btn-sm" onclick="clearAll()">↺ Clear All</button>
+      </div>
+    </div>
+
+    <!-- Bulk action bar -->
+    <div class="bulk-bar" id="bulkBar">
+      <span class="bulk-info" id="bulkInfo">0 selected</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-success btn-sm" onclick="bulkPaid()">✅ Mark Paid</button>
+        <button class="btn btn-danger btn-sm"  onclick="bulkDelete()">🗑 Delete</button>
+        <button class="btn btn-ghost btn-sm"   onclick="clearSelect()">✕ Clear</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="studentTable">
+        <thead>
+          <tr>
+            <th style="width:32px"><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)" title="Select all" style="cursor:pointer;accent-color:var(--accent);" /></th>
+            <th class="sortable" onclick="sortBy('sno')">#</th>
+            <th class="sortable" onclick="sortBy('reg')">Register No ↕</th>
+            <th class="sortable" onclick="sortBy('name')">Name ↕</th>
+            <th style="text-align:center">Paid</th>
+            <th>Status</th>
+            <th>Amount (₹)</th>
+            <th>Date Paid</th>
+            <th>Notes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="studentBody"></tbody>
+      </table>
+      <div class="empty" id="emptyState" style="display:none">
+        <div class="empty-icon">🔍</div>
+        <div>No students match your search or filter.</div>
+      </div>
+    </div>
+
+    <!-- Add student bar -->
+    <div class="add-bar">
+      <input class="add-name-input" id="newName" type="text" placeholder="Student name…" onkeydown="if(event.key==='Enter')addStudent()" />
+      <input class="add-reg-input" id="newReg" type="text" placeholder="Register number…" onkeydown="if(event.key==='Enter')addStudent()" />
+      <button class="btn btn-primary btn-sm" onclick="addStudent()">➕ Add Student</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== CONFIRM MODAL ===== -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Confirm Action</div>
+    <div class="modal-body" id="modalBody">Are you sure?</div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" id="modalConfirmBtn" onclick="">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST CONTAINER ===== -->
+<div id="toast-container"></div>
+
+<script>
+// ============================================================
+//  DATA
+// ============================================================
+
+// Default student list — all 67 students from the uploaded sheet
+const DEFAULT_STUDENTS = [
+  { reg: '711524BCS002', name: 'ABISHA PRASHI P' },
+  { reg: '711524BCS013', name: 'ARUNA P' },
+  { reg: '711524BCS014', name: 'ARUNAGIRI T' },
+  { reg: '711524BCS015', name: 'ARUNJANANI K' },
+  { reg: '711524BCS020', name: 'BELCIA M' },
+  { reg: '711524BCS023', name: 'BOLLADA HEMA KRISHNA SRI' },
+  { reg: '711524BCS025', name: 'DEEPIKA R' },
+  { reg: '711524BCS026', name: 'DEVADARSHINI P' },
+  { reg: '711524BCS034', name: 'DHANUSRI S' },
+  { reg: '711524BCS040', name: 'DINESH A' },
+  { reg: '711524BCS044', name: 'GANGA S' },
+  { reg: '711524BCS047', name: 'GOKUL S' },
+  { reg: '711524BCS049', name: 'GURU PRASATH C' },
+  { reg: '711524BCS053', name: 'HARISH K' },
+  { reg: '711524BCS054', name: 'HARRISON L' },
+  { reg: '711524BCS056', name: 'HASHINI R' },
+  { reg: '711524BCS058', name: 'INDRAJIT M' },
+  { reg: '711524BCS069', name: 'JERMANUS YASIKA M' },
+  { reg: '711524BCS071', name: 'JEYASRI P' },
+  { reg: '711524BCS072', name: 'KARTHIKEYAN B' },
+  { reg: '711524BCS076', name: 'KAVIYARASU R' },
+  { reg: '711524BCS077', name: 'KEERTHANA V' },
+  { reg: '711524BCS078', name: 'KEERTHIVASAN M' },
+  { reg: '711524BCS088', name: 'MANJUSRI V' },
+  { reg: '711524BCS089', name: 'MAYILARASI V' },
+  { reg: '711524BCS094', name: 'MOHAMMED FARMAN A' },
+  { reg: '711524BCS095', name: 'MUKESH S' },
+  { reg: '711524BCS097', name: 'NANCY S' },
+  { reg: '711524BCS098', name: 'NANDHANA SREE M' },
+  { reg: '711524BCS099', name: 'NANDHINI R' },
+  { reg: '711524BCS102', name: 'NAVEEN S' },
+  { reg: '711524BCS103', name: 'NEHA SRI R' },
+  { reg: '711524BCS104', name: 'NIDHIESH M' },
+  { reg: '711524BCS109', name: 'NITHYA SRI R' },
+  { reg: '711524BCS114', name: 'PIRUTHIV PRASATH S' },
+  { reg: '711524BCS116', name: 'POORNIMA K' },
+  { reg: '711524BCS117', name: 'POOVARASAN S' },
+  { reg: '711524BCS119', name: 'PRAGADEESWARI R' },
+  { reg: '711524BCS121', name: 'PRAKASH RAJ S' },
+  { reg: '711524BCS123', name: 'PRASHANNA R' },
+  { reg: '711524BCS125', name: 'PRAVEENKUMAR R' },
+  { reg: '711524BCS127', name: 'PRINCY Y' },
+  { reg: '711524BCS128', name: 'PRIYADHARSHINI M' },
+  { reg: '711524BCS134', name: 'RAGUPATHI M' },
+  { reg: '711524BCS139', name: 'RAVINKUMAR K' },
+  { reg: '711524BCS141', name: 'RENITA ESTHER V' },
+  { reg: '711524BCS145', name: 'RUTHRAMURTHI K K' },
+  { reg: '711524BCS146', name: 'SABARISH P' },
+  { reg: '711524BCS147', name: 'SANDHIYA K' },
+  { reg: '711524BCS151', name: 'SANJAY K' },
+  { reg: '711524BCS161', name: 'SIVA RANJAN K' },
+  { reg: '711524BCS162', name: 'SIVASAKTHI J' },
+  { reg: '711524BCS163', name: 'SOMESHWAR M' },
+  { reg: '711524BCS164', name: 'SOUNDAR M' },
+  { reg: '711524BCS165', name: 'SOWNDARYA R' },
+  { reg: '711524BCS166', name: 'SRIMATHI S' },
+  { reg: '711524BCS168', name: 'SRIRAM R' },
+  { reg: '711524BCS169', name: 'SRIRAMGANAPATHY P K' },
+  { reg: '711524BCS175', name: 'THAMIZHSELVAN S' },
+  { reg: '711524BCS182', name: 'VIMAL RAJ R' },
+  { reg: '711524BCS187', name: 'YAZHINI DEVI P' },
+  { reg: '711524BCS189', name: 'YOGESWARAN S' },
+  { reg: '711524BCS303', name: 'BHUVANESH S' },
+  { reg: '711524BCS304', name: 'DAVID EDWARD C' },
+  { reg: '711524BCS306', name: 'GANESHARAJAN' },
+  { reg: '711524BCS311', name: 'KANAGASURYAKUMARAN' },
+  { reg: '711524BCS312', name: 'KARUGUVEL MARI A' },
+];
+
+// App state
+let students   = [];   // { id, reg, name, paid, amount, date, notes }
+let collInfo   = {};
+let filter     = 'all';
+let sortKey    = 'sno';
+let sortDir    = 1;
+let selected   = new Set();
+let nextId     = 1;
+
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+// ============================================================
+//  INIT
+// ============================================================
+function init() {
+  const saved = localStorage.getItem('feeTrackerData_v2');
+  if (saved) {
+    try {
+      const d = JSON.parse(saved);
+      students  = d.students  || [];
+      collInfo  = d.collInfo  || {};
+      nextId    = d.nextId    || (students.length + 1);
+    } catch(e) { loadDefaults(); }
+  } else {
+    loadDefaults();
+  }
+  applyCollInfo();
+  renderTable();
+  updateDashboard();
+}
+
+function loadDefaults() {
+  students = DEFAULT_STUDENTS.map((s, i) => ({
+    id: i + 1,
+    reg: s.reg,
+    name: s.name,
+    paid: false,
+    amount: '',
+    date: todayStr(),
+    notes: ''
+  }));
+  nextId = students.length + 1;
+  collInfo = {
+    title: 'Fee Collection',
+    desc: '',
+    amt: '',
+    date: todayStr()
+  };
+}
+
+function applyCollInfo() {
+  document.getElementById('collTitle').value = collInfo.title || '';
+  document.getElementById('collDesc').value  = collInfo.desc  || '';
+  document.getElementById('collAmt').value   = collInfo.amt   || '';
+  document.getElementById('collDate').value  = collInfo.date  || todayStr();
+  onInfoChange();
+}
+
+function onInfoChange() {
+  collInfo.title = document.getElementById('collTitle').value;
+  collInfo.desc  = document.getElementById('collDesc').value;
+  collInfo.amt   = document.getElementById('collAmt').value;
+  collInfo.date  = document.getElementById('collDate').value;
+  document.getElementById('headerSub').textContent =
+    collInfo.title ? `KIT — ${collInfo.title}` : 'KIT — B.E. CSE 2024–25';
+  updateDashboard();
+}
+
+// ============================================================
+//  SAVE
+// ============================================================
+function saveData() {
+  onInfoChange();
+  localStorage.setItem('feeTrackerData_v2', JSON.stringify({ students, collInfo, nextId }));
+  toast('✅ Data saved to browser storage!', 'success');
+}
+
+// Auto-save silently every 30s
+setInterval(() => {
+  localStorage.setItem('feeTrackerData_v2', JSON.stringify({ students, collInfo, nextId }));
+}, 30000);
+
+// ============================================================
+//  DASHBOARD
+// ============================================================
+function updateDashboard() {
+  const total   = students.length;
+  const paid    = students.filter(s => s.paid).length;
+  const pending = total - paid;
+  const feeAmt  = parseFloat(collInfo.amt) || 0;
+  const collected = students.reduce((sum, s) => {
+    if (!s.paid) return sum;
+    const a = parseFloat(s.amount);
+    return sum + (isNaN(a) ? (feeAmt || 0) : a);
+  }, 0);
+  const expected  = total * feeAmt;
+  const remaining = expected - collected;
+  const pct = expected > 0 ? Math.min(100, Math.round((collected / expected) * 100)) : (paid > 0 ? Math.round((paid / total) * 100) : 0);
+
+  document.getElementById('statTotal').textContent     = total;
+  document.getElementById('statPaid').textContent      = paid;
+  document.getElementById('statPending').textContent   = pending;
+  document.getElementById('statCollected').textContent = '₹' + fmt(collected);
+  document.getElementById('statExpected').textContent  = '₹' + fmt(expected);
+  document.getElementById('statRemaining').textContent = '₹' + fmt(Math.max(0, remaining));
+  document.getElementById('progressFill').style.width  = pct + '%';
+  document.getElementById('progressPct').textContent   = pct + '%';
+}
+
+function fmt(n) {
+  if (!n && n !== 0) return '0';
+  return n.toLocaleString('en-IN');
+}
+
+// ============================================================
+//  RENDER TABLE
+// ============================================================
+function renderTable() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  let list = [...students];
+
+  // Filter
+  if (filter === 'paid')    list = list.filter(s => s.paid);
+  if (filter === 'pending') list = list.filter(s => !s.paid);
+
+  // Search
+  if (q) list = list.filter(s =>
+    s.name.toLowerCase().includes(q) || (s.reg || '').toLowerCase().includes(q));
+
+  // Sort
+  list.sort((a, b) => {
+    let va, vb;
+    if (sortKey === 'sno')  { va = students.indexOf(a); vb = students.indexOf(b); }
+    else if (sortKey === 'name') { va = a.name; vb = b.name; }
+    else if (sortKey === 'reg')  { va = a.reg;  vb = b.reg; }
+    else { va = a[sortKey]; vb = b[sortKey]; }
+    if (va < vb) return -1 * sortDir;
+    if (va > vb) return  1 * sortDir;
+    return 0;
+  });
+
+  document.getElementById('tableTitle').textContent =
+    `Students (${list.length} of ${students.length})`;
+
+  const tbody = document.getElementById('studentBody');
+  tbody.innerHTML = '';
+
+  if (list.length === 0) {
+    document.getElementById('emptyState').style.display = 'block';
+  } else {
+    document.getElementById('emptyState').style.display = 'none';
+    list.forEach((s, visIdx) => {
+      const rowNum = students.indexOf(s) + 1;
+      const tr = document.createElement('tr');
+      tr.className = s.paid ? 'row-paid' : 'row-pending';
+      tr.dataset.id = s.id;
+      tr.innerHTML = `
+        <td><input type="checkbox" class="row-cb" data-id="${s.id}" onchange="toggleSelect(${s.id},this)" ${selected.has(s.id)?'checked':''} style="cursor:pointer;accent-color:var(--accent);" /></td>
+        <td class="sno">${rowNum}</td>
+        <td><span class="reg-num">${s.reg || '—'}</span></td>
+        <td><input class="cell-input name" type="text" value="${escHtml(s.name)}" onchange="updateField(${s.id},'name',this.value)" /></td>
+        <td class="toggle-wrap"><input type="checkbox" class="toggle" ${s.paid ? 'checked' : ''} onchange="togglePaid(${s.id},this)" title="Mark paid/unpaid" /></td>
+        <td><span class="badge ${s.paid ? 'badge-paid' : 'badge-pending'}">${s.paid ? '✅ Paid' : '⏳ Pending'}</span></td>
+        <td><input class="cell-input amount" type="number" placeholder="${collInfo.amt || '0'}" value="${s.amount}" onchange="updateField(${s.id},'amount',this.value)" /></td>
+        <td><input class="cell-input date" type="date" value="${s.date}" onchange="updateField(${s.id},'date',this.value)" /></td>
+        <td><input class="cell-input notes" type="text" placeholder="Optional…" value="${escHtml(s.notes)}" onchange="updateField(${s.id},'notes',this.value)" /></td>
+        <td><div class="row-actions"><button class="btn btn-ghost btn-icon btn-sm" onclick="removeStudent(${s.id})" title="Remove">🗑</button></div></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  updateSelectAllState();
+  updateBulkBar();
+  updateDashboard();
+}
+
+// ============================================================
+//  STUDENT OPERATIONS
+// ============================================================
+function togglePaid(id, cb) {
+  const s = students.find(x => x.id === id);
+  if (!s) return;
+  s.paid = cb.checked;
+  if (s.paid && !s.date) s.date = todayStr();
+  renderTable();
+}
+
+function updateField(id, field, val) {
+  const s = students.find(x => x.id === id);
+  if (s) { s[field] = val; updateDashboard(); }
+}
+
+function addStudent() {
+  const nameEl = document.getElementById('newName');
+  const regEl  = document.getElementById('newReg');
+  const name = nameEl.value.trim().toUpperCase();
+  const reg  = regEl.value.trim().toUpperCase();
+  if (!name) { toast('⚠ Enter a student name.', 'error'); nameEl.focus(); return; }
+  students.push({ id: nextId++, reg, name, paid: false, amount: '', date: todayStr(), notes: '' });
+  nameEl.value = '';
+  regEl.value  = '';
+  nameEl.focus();
+  renderTable();
+  toast('➕ Student added.', 'success');
+}
+
+function removeStudent(id) {
+  students = students.filter(s => s.id !== id);
+  selected.delete(id);
+  renderTable();
+}
+
+function markAllPaid() {
+  confirm2('Mark all visible students as Paid?', () => {
+    getVisible().forEach(s => { s.paid = true; if(!s.date) s.date = todayStr(); });
+    renderTable();
+    toast('✅ All students marked paid.', 'success');
+  });
+}
+
+function clearAll() {
+  confirm2('Clear paid status for all students?', () => {
+    students.forEach(s => { s.paid = false; });
+    renderTable();
+    toast('↺ All statuses cleared.', 'success');
+  });
+}
+
+function getVisible() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  let list = [...students];
+  if (filter === 'paid')    list = list.filter(s => s.paid);
+  if (filter === 'pending') list = list.filter(s => !s.paid);
+  if (q) list = list.filter(s => s.name.toLowerCase().includes(q) || (s.reg||'').toLowerCase().includes(q));
+  return list;
+}
+
+// ============================================================
+//  SELECT / BULK
+// ============================================================
+function toggleSelect(id, cb) {
+  cb.checked ? selected.add(id) : selected.delete(id);
+  updateBulkBar();
+  updateSelectAllState();
+}
+
+function toggleSelectAll(cb) {
+  const visible = getVisible();
+  visible.forEach(s => { cb.checked ? selected.add(s.id) : selected.delete(s.id); });
+  document.querySelectorAll('.row-cb').forEach(el => { el.checked = cb.checked; });
+  updateBulkBar();
+}
+
+function updateSelectAllState() {
+  const all = document.getElementById('selectAll');
+  const vis = getVisible();
+  if (vis.length === 0) { all.checked = false; all.indeterminate = false; return; }
+  const selCount = vis.filter(s => selected.has(s.id)).length;
+  all.checked       = selCount === vis.length;
+  all.indeterminate = selCount > 0 && selCount < vis.length;
+}
+
+function clearSelect() {
+  selected.clear();
+  document.querySelectorAll('.row-cb').forEach(el => el.checked = false);
+  document.getElementById('selectAll').checked = false;
+  updateBulkBar();
+}
+
+function updateBulkBar() {
+  const bar = document.getElementById('bulkBar');
+  const n = selected.size;
+  if (n > 0) {
+    bar.classList.add('visible');
+    document.getElementById('bulkInfo').textContent = `${n} student${n>1?'s':''} selected`;
+  } else {
+    bar.classList.remove('visible');
+  }
+}
+
+function bulkPaid() {
+  selected.forEach(id => {
+    const s = students.find(x => x.id === id);
+    if (s) { s.paid = true; if (!s.date) s.date = todayStr(); }
+  });
+  clearSelect();
+  renderTable();
+  toast('✅ Selected students marked paid.', 'success');
+}
+
+function bulkDelete() {
+  const n = selected.size;
+  confirm2(`Remove ${n} selected student${n>1?'s':''}?`, () => {
+    students = students.filter(s => !selected.has(s.id));
+    clearSelect();
+    renderTable();
+    toast(`🗑 ${n} student${n>1?'s':''} removed.`, 'success');
+  });
+}
+
+// ============================================================
+//  FILTER & SORT
+// ============================================================
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+function sortBy(key) {
+  if (sortKey === key) sortDir *= -1;
+  else { sortKey = key; sortDir = 1; }
+  renderTable();
+}
+
+// ============================================================
+//  EXPORT CSV
+// ============================================================
+function exportCSV() {
+  const title  = collInfo.title  || 'Fee Collection';
+  const feeAmt = collInfo.amt    || '';
+  const rows   = [
+    ['Fee Collection Report — ' + title],
+    ['Generated:', new Date().toLocaleString('en-IN')],
+    [],
+    ['S.No', 'Register Number', 'Name', 'Status', 'Amount Paid (₹)', 'Date Paid', 'Notes']
+  ];
+  students.forEach((s, i) => {
+    rows.push([
+      i + 1,
+      s.reg || '',
+      s.name,
+      s.paid ? 'PAID' : 'PENDING',
+      s.paid ? (s.amount || feeAmt || '') : '',
+      s.paid ? (s.date || '') : '',
+      s.notes || ''
+    ]);
+  });
+  rows.push([]);
+  rows.push(['Summary']);
+  const paid = students.filter(x => x.paid).length;
+  rows.push(['Total Students', students.length]);
+  rows.push(['Paid', paid]);
+  rows.push(['Pending', students.length - paid]);
+
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = (title.replace(/\s+/g,'_') || 'fee_collection') + '_' + todayStr() + '.csv';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+  toast('⬇ CSV exported!', 'success');
+}
+
+// ============================================================
+//  MODAL
+// ============================================================
+function confirm2(msg, cb) {
+  document.getElementById('modalTitle').textContent = 'Confirm';
+  document.getElementById('modalBody').textContent  = msg;
+  const btn = document.getElementById('modalConfirmBtn');
+  btn.onclick = () => { closeModal(); cb(); };
+  document.getElementById('confirmModal').classList.add('open');
+}
+function closeModal() { document.getElementById('confirmModal').classList.remove('open'); }
+document.getElementById('confirmModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ============================================================
+//  TOAST
+// ============================================================
+function toast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => {
+    el.style.animation = 'slideOut 0.3s forwards';
+    setTimeout(() => el.remove(), 300);
+  }, 2800);
+}
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function escHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============================================================
+//  START
+// ============================================================
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
